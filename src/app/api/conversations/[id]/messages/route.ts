@@ -44,8 +44,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       p_conversation_id: id,
       p_read_at: latest.created_at,
     });
-    if (readError)
-      return NextResponse.json({ error: "Could not mark this conversation as read. Please retry." }, { status: 500 });
+    // Read state only drives unread badges: a failure here (for example, the database function not yet
+    // migrated) must never hide the conversation itself. The next poll marks it read again.
+    if (readError) console.error("mark_conversation_read failed", { code: readError.code, message: readError.message });
   }
   return NextResponse.json(messages, {
     headers: {

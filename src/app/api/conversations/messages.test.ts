@@ -106,12 +106,16 @@ describe("message history", () => {
     expect(state.rpc).not.toHaveBeenCalled();
   });
 
-  it("reports a failed read-state write without exposing database details", async () => {
+  it("still shows the messages when the read-state write fails, without exposing database details", async () => {
     state.messages = [{ id, created_at: "2026-10-26T00:00:00Z", content: "Hello" }];
     state.rpc.mockResolvedValue({ error: { message: "private database details" } });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(new Request("http://localhost"), params);
-    expect(response.status).toBe(500);
-    expect(await response.text()).not.toContain("private database details");
+    expect(response.status).toBe(200);
+    const body = await response.text();
+    expect(body).toContain("Hello");
+    expect(body).not.toContain("private database details");
+    error.mockRestore();
   });
 
   it("preserves microsecond cursors and merges equal-time messages without duplicates", () => {
