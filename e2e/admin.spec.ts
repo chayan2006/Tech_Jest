@@ -211,6 +211,50 @@ test("admins search and filter requests, and reach a guest by email or WhatsApp"
   await expect(page.getByText("No requests match.")).toBeVisible();
 });
 
+test("admins delete one request or several at once from the requests list", async ({ page }) => {
+  const run = Date.now();
+  const client = await createUser({ prefix: "request-delete" });
+  const { data: rows, error } = await admin
+    .from("project_requests")
+    .insert(
+      ["Keep", "Single", "Bulk A", "Bulk B"].map((label) => ({
+        user_id: client.id,
+        service: `${label} delete ${run}`,
+        message: "Please build us a booking website for our clinic.",
+        email: client.email,
+      })),
+    )
+    .select("id, service");
+  if (error) throw error;
+  const team = await createUser({ prefix: "admin-request-delete", role: "admin" });
+  await logInAsAdmin(page, team.email, team.password);
+  await page.goto(`/admin/requests?q=${run}`);
+  await expect(page.locator(".admin-request")).toHaveCount(4);
+  page.on("dialog", (dialog) => dialog.accept());
+
+  const card = (label: string) => page.locator(".admin-request", { hasText: `${label} delete ${run}` });
+  await card("Single")
+    .getByRole("button", { name: /^Delete Single/ })
+    .click();
+  await expect(page.locator(".admin-request")).toHaveCount(3);
+
+  await expect(page.getByRole("button", { name: "Delete selected" })).toBeDisabled();
+  await card("Bulk A").getByRole("checkbox").check();
+  await card("Bulk B").getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Delete 2" }).click();
+  await expect(page.locator(".admin-request")).toHaveCount(1);
+  await expect(card("Keep")).toBeVisible();
+
+  const { data: left } = await admin
+    .from("project_requests")
+    .select("service")
+    .in(
+      "id",
+      rows!.map((row) => row.id),
+    );
+  expect(left?.map((row) => row.service)).toEqual([`Keep delete ${run}`]);
+});
+
 test("the inbox search hides other conversations from Select all", async ({ page }) => {
   const client = await createUser({ prefix: "inbox-search-client" });
   const run = Date.now();

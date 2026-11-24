@@ -51,6 +51,8 @@ export default function Portfolio() {
                 width={2940}
                 height={1596}
                 sizes="(max-width: 800px) 100vw, 680px"
+                // The largest paint on phones, so load it straight away.
+                loading="eager"
               />
             </div>
             <div className="project-details">

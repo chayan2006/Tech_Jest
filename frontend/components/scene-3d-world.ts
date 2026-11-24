@@ -334,6 +334,8 @@ function browserPanel(loader: THREE.TextureLoader, src: string | null, body: num
 }
 
 // Floating browser windows: the live Stream Bird India site in front, TechJest work behind.
+// Textures are small WebP copies in /images/textures: three.js loads them raw, past next/image,
+// and the original PNGs added about 2 MB to /portfolio.
 function work(loader: THREE.TextureLoader): Built {
   const lines = browserPanel(loader, null, NAVY, NAVY_RAISED);
   [1.6, 2.4, 1.1, 2, 1.4].forEach((width, i) => {
@@ -344,16 +346,26 @@ function work(loader: THREE.TextureLoader): Built {
   return {
     items: [
       place(lines, both([-0.3, 0.34, -2.2]), both(0.85), { spin: [0, 0], bob: 0.12, delay: 0.1 }),
-      place(browserPanel(loader, "/images/techjest-brand.png", WHITE, NAVY), both([0.36, 0.4, -1.2]), both(0.68), {
-        spin: [0, 0],
-        bob: 0.14,
-        delay: 0.25,
-      }),
-      place(browserPanel(loader, "/images/StreamBirdIndia.png", WHITE, WHITE), both([0.02, -0.2, 0.4]), both(1.05), {
-        spin: [0, 0],
-        bob: 0.1,
-        delay: 0.4,
-      }),
+      place(
+        browserPanel(loader, "/images/textures/techjest-brand.webp", WHITE, NAVY),
+        both([0.36, 0.4, -1.2]),
+        both(0.68),
+        {
+          spin: [0, 0],
+          bob: 0.14,
+          delay: 0.25,
+        },
+      ),
+      place(
+        browserPanel(loader, "/images/textures/stream-bird-india.webp", WHITE, WHITE),
+        both([0.02, -0.2, 0.4]),
+        both(1.05),
+        {
+          spin: [0, 0],
+          bob: 0.1,
+          delay: 0.4,
+        },
+      ),
     ],
     tick: (t) => {
       // The back window sways on its own so the stack reads as layered in space.

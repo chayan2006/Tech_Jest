@@ -202,6 +202,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                     alt="TechJest"
                     width={138}
                     height={92}
+                    // The header logo is often the largest paint on phones, so it must not lazy-load.
+                    loading="eager"
+                    fetchPriority="high"
                   />
                 </Link>
                 <AccountBadge />

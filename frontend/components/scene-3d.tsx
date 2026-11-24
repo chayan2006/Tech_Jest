@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { SceneVariant } from "./scene-3d-world";
 
-// A decorative WebGL scene. three.js and the scene code load only after the page is interactive,
-// so they never hold up the first paint; without WebGL the box simply stays empty. With reduced
+// A decorative WebGL scene. three.js and the scene code load only after the page is interactive
+// (on small screens, only after the first interaction), so they never hold up the first paint; without WebGL the box simply stays empty. With reduced
 // motion the scene renders once, standing still.
 export function Scene3D({ variant, className }: { variant: SceneVariant; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -25,10 +25,27 @@ export function Scene3D({ variant, className }: { variant: SceneVariant; classNa
         .catch(() => {
           // WebGL unavailable or blocked: the scene is decorative, so leave the space quiet.
         });
-    const idle = "requestIdleCallback" in window ? window.requestIdleCallback(start, { timeout: 1200 }) : 0;
-    const timer = idle ? 0 : window.setTimeout(start, 200);
+    const hasIdle = "requestIdleCallback" in window;
+    let idle = 0;
+    let timer = 0;
+    const schedule = () => {
+      if (cancelled || idle || timer) return;
+      if (hasIdle) idle = window.requestIdleCallback(start, { timeout: 1200 });
+      else timer = window.setTimeout(start, 200);
+    };
+    // On phones and tablets, building the scene costs a second or more of main-thread time, which
+    // made the homepage slow to become usable (Lighthouse mobile 63). There it waits for the first
+    // scroll, tap or key press, so the page is interactive before three.js runs.
+    const wake = ["scroll", "pointerdown", "keydown", "touchstart"] as const;
+    const onWake = () => {
+      for (const type of wake) window.removeEventListener(type, onWake);
+      schedule();
+    };
+    if (window.matchMedia("(min-width: 1100px)").matches) schedule();
+    else for (const type of wake) window.addEventListener(type, onWake, { passive: true, once: true });
     return () => {
       cancelled = true;
+      for (const type of wake) window.removeEventListener(type, onWake);
       if (idle) window.cancelIdleCallback(idle);
       window.clearTimeout(timer);
       cleanup?.();

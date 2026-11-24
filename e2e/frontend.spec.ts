@@ -78,7 +78,8 @@ test("cart preserves selections through a catalog outage and retries", async ({ 
   unavailable = false;
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.locator(".cart-item h2")).toHaveText(catalog[0].name);
-  await expect(page.getByRole("button", { name: "Request a quote", exact: true })).toBeEnabled();
+  // Signed out, the quote button leads to logging in first.
+  await expect(page.getByRole("button", { name: "Log in to request a quote", exact: true })).toBeEnabled();
 });
 
 test("client workspace navigation fits a phone", async ({ page }) => {
